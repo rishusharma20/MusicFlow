@@ -4,6 +4,7 @@ import { useState } from "react"
 import MusicPlayer from "@/components/music-player"
 import HomeMenu from "@/components/home-menu"
 import Dashboard from "@/components/dashboard"
+<<<<<<< HEAD
 import SpotifyPlaylist from "@/components/SpotifyPlaylist";
 
 export default function Home() {
@@ -24,6 +25,23 @@ export default function Home() {
   const handleBackToHome = () => {
     setCurrentView("home");
   };
+=======
+
+export default function Home() {
+  const [currentView, setCurrentView] = useState<"home" | "player" | "dashboard">("home")
+
+  const handleStartListening = () => {
+    setCurrentView("player")
+  }
+
+  const handleOpenDashboard = () => {
+    setCurrentView("dashboard")
+  }
+
+  const handleBackToHome = () => {
+    setCurrentView("home")
+  }
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 
   if (currentView === "player") {
     return (
@@ -38,6 +56,7 @@ export default function Home() {
       <main className="min-h-screen">
         <Dashboard onBackToHome={handleBackToHome} />
       </main>
+<<<<<<< HEAD
     );
   }
 
@@ -47,10 +66,14 @@ export default function Home() {
         <SpotifyPlaylist playlistId="37i9dQZEVXbMDoHDwVN2tF" />
       </main>
     );
+=======
+    )
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
   }
 
   return (
     <main className="min-h-screen">
+<<<<<<< HEAD
       <HomeMenu
         onStartListening={handleStartListening}
         onOpenDashboard={handleOpenDashboard}
@@ -58,4 +81,9 @@ export default function Home() {
       />
     </main>
   );
+=======
+      <HomeMenu onStartListening={handleStartListening} onOpenDashboard={handleOpenDashboard} />
+    </main>
+  )
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 }

@@ -6,10 +6,16 @@ import { GradientButton } from "@/components/ui/gradient-button"
 interface HomeMenuProps {
   onStartListening?: () => void
   onOpenDashboard?: () => void
+<<<<<<< HEAD
   onOpenSpotify?: () => void
 }
 
 export default function HomeMenu({ onStartListening, onOpenDashboard, onOpenSpotify }: HomeMenuProps) {
+=======
+}
+
+export default function HomeMenu({ onStartListening, onOpenDashboard }: HomeMenuProps) {
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
   return (
     <div className="relative flex w-full min-h-screen flex-col items-center justify-center overflow-hidden">
       <WebGLShader />
@@ -32,9 +38,15 @@ export default function HomeMenu({ onStartListening, onOpenDashboard, onOpenSpot
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
+<<<<<<< HEAD
             <GradientButton onClick={onOpenDashboard}>Open Dashboard</GradientButton>
             <GradientButton variant="variant" onClick={onOpenSpotify}>
               Open Spotify
+=======
+            <GradientButton onClick={onOpenDashboard}>Start Listening</GradientButton>
+            <GradientButton variant="variant" onClick={onStartListening}>
+              Browse Library
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
             </GradientButton>
           </div>
         </main>

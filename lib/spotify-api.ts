@@ -1,6 +1,19 @@
+<<<<<<< HEAD
 // Authorization token that must have been created previously. See : https://developer.spotify.com/documentation/web-api/concepts/authorization
 const token =
   "BQDMjb4VyXZLDGqUhtberQaZTrA_5jtSr0z2LMGNVp-aryA2dvCOxiBFwERAJ1QdmOz5wH7BPuRpov9zGVMw04qVR3LxlnRrJJWWfkmmCq5hIruXFiCYgIlhjY4yWhbY2VNvR57eN6ONtbR9q2OnEQQR_OgbRV_AhG4v7ibSZoMMox8J1lAXIqLB5wzAL85dR3JlnkW_x7Yvj91nwUevAOEZ9j9wPUZuWUvL_7JMfITHlIKSymqDjGoc-5MTfwDTHomI6J-CEb6YV2PGMLkEucsZEq2txVWGyvUxP12wD2vJsG9AI38chIJrpoXDod-u"
+=======
+// Environment variables for Spotify API
+const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID
+const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET
+const SPOTIFY_REDIRECT_URI = process.env.SPOTIFY_REDIRECT_URI
+const SPOTIFY_ACCESS_TOKEN = process.env.SPOTIFY_ACCESS_TOKEN
+
+// Check if required environment variables are set
+if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+  console.warn('Spotify API credentials not found. Please set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in your .env.local file')
+}
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 
 interface SpotifyArtist {
   name: string
@@ -42,8 +55,20 @@ interface SpotifyFeaturedPlaylistsResponse {
   }
 }
 
+<<<<<<< HEAD
 async function fetchWebApi(endpoint: string, method: string, body?: any): Promise<any> {
   try {
+=======
+async function fetchWebApi(endpoint: string, method: string, body?: any, accessToken?: string): Promise<any> {
+  try {
+    // Use provided token or fall back to environment variable
+    const token = accessToken || SPOTIFY_ACCESS_TOKEN
+    
+    if (!token) {
+      throw new Error('No Spotify access token available. Please authenticate or set SPOTIFY_ACCESS_TOKEN in your environment variables.')
+    }
+
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
     const res = await fetch(`https://api.spotify.com/${endpoint}`, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -54,6 +79,12 @@ async function fetchWebApi(endpoint: string, method: string, body?: any): Promis
     })
 
     if (!res.ok) {
+<<<<<<< HEAD
+=======
+      if (res.status === 401) {
+        throw new Error('Spotify API authentication failed. Please check your access token.')
+      }
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
       throw new Error(`Spotify API error: ${res.status} ${res.statusText}`)
     }
 
@@ -133,6 +164,86 @@ export async function getFeaturedPlaylists(limit = 20): Promise<any> {
   }
 }
 
+<<<<<<< HEAD
+=======
+// OAuth Authentication Functions
+export function generateSpotifyAuthUrl(): string {
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_REDIRECT_URI) {
+    throw new Error('Spotify client ID and redirect URI must be configured')
+  }
+
+  const scopes = [
+    'user-read-private',
+    'user-read-email',
+    'user-top-read',
+    'playlist-read-private',
+    'playlist-read-collaborative',
+    'user-read-playback-state',
+    'user-modify-playback-state',
+    'user-read-currently-playing'
+  ].join(' ')
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: SPOTIFY_CLIENT_ID,
+    scope: scopes,
+    redirect_uri: SPOTIFY_REDIRECT_URI,
+    state: 'spotify_auth_state' // In production, use a random state value
+  })
+
+  return `https://accounts.spotify.com/authorize?${params.toString()}`
+}
+
+export async function exchangeCodeForToken(code: string): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REDIRECT_URI) {
+    throw new Error('Spotify credentials not configured')
+  }
+
+  const response = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString('base64')}`
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: SPOTIFY_REDIRECT_URI
+    })
+  })
+
+  if (!response.ok) {
+    throw new Error(`Token exchange failed: ${response.status} ${response.statusText}`)
+  }
+
+  return await response.json()
+}
+
+export async function refreshAccessToken(refreshToken: string): Promise<{ access_token: string; expires_in: number }> {
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+    throw new Error('Spotify credentials not configured')
+  }
+
+  const response = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString('base64')}`
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken
+    })
+  })
+
+  if (!response.ok) {
+    throw new Error(`Token refresh failed: ${response.status} ${response.statusText}`)
+  }
+
+  return await response.json()
+}
+
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 export function convertSpotifyTrackToSong(track: SpotifyTrack, index: number) {
   const colors = [
     "from-orange-600 to-red-700",

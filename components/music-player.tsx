@@ -21,12 +21,18 @@ import {
   Maximize2,
   Heart,
   MoreHorizontal,
+<<<<<<< HEAD
+=======
+  Search,
+  Loader2,
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import AlbumArt from "./album-art"
 import Playlist from "./playlist"
 import Visualizer from "./visualizer"
 import { WebGLShader } from "@/components/ui/web-gl-shader"
+<<<<<<< HEAD
 
 // Dummy playlist data
 const playlist = [
@@ -72,6 +78,28 @@ interface MusicPlayerProps {
 }
 
 export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
+=======
+import { getTopTracks, searchTracks, convertSpotifyTrackToSong } from "@/lib/spotify-api"
+import { SpotifyWebPlayback } from "./spotify-web-playback"
+
+interface MusicPlayerProps {
+  onBackToHome?: () => void
+  spotifyToken?: string | null
+}
+
+interface Song {
+  id: number
+  title: string
+  artist: string
+  duration: string
+  albumArt: string
+  audioUrl?: string
+  spotifyId?: string
+  spotifyUrl?: string
+}
+
+export default function MusicPlayer({ onBackToHome, spotifyToken }: MusicPlayerProps) {
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTrack, setCurrentTrack] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
@@ -82,6 +110,7 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [isMiniMode, setIsMiniMode] = useState(false)
   const [isLiked, setIsLiked] = useState(false)
+<<<<<<< HEAD
 
   const progressRef = useRef<HTMLDivElement>(null)
   const track = playlist[currentTrack]
@@ -92,6 +121,152 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
   useEffect(() => {
     let interval: NodeJS.Timeout
     if (isPlaying) {
+=======
+  const [playlist, setPlaylist] = useState<Song[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [useSpotifyData, setUseSpotifyData] = useState(false)
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const [useSpotifySDK, setUseSpotifySDK] = useState(false)
+  const [currentTrackInfo, setCurrentTrackInfo] = useState<any>(null)
+
+  const progressRef = useRef<HTMLDivElement>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const track = playlist[currentTrack] || { title: "No Track", artist: "Unknown", duration: "0:00", albumArt: "/placeholder.svg" }
+  const totalDuration =
+    Number.parseInt(track.duration.split(":")[0]) * 60 + Number.parseInt(track.duration.split(":")[1])
+
+  // Load Spotify data on component mount
+  useEffect(() => {
+    loadSpotifyTracks()
+  }, [spotifyToken])
+
+  // Load Spotify tracks
+  const loadSpotifyTracks = async () => {
+    if (!spotifyToken) {
+      // Fallback to dummy data if no Spotify token
+      const dummyPlaylist: Song[] = [
+        {
+          id: 1,
+          title: "Shattered Reality",
+          artist: "Neon Sonic",
+          duration: "3:42",
+          albumArt: "/abstract-neon-album-cover.jpg",
+        },
+        {
+          id: 2,
+          title: "Digital Dreams",
+          artist: "Cyber Wave",
+          duration: "4:15",
+          albumArt: "/cyberpunk-digital-album-cover.jpg",
+        },
+        {
+          id: 3,
+          title: "Electric Pulse",
+          artist: "Voltage",
+          duration: "3:28",
+          albumArt: "/electric-pulse-album-cover.jpg",
+        },
+        {
+          id: 4,
+          title: "Midnight Frequency",
+          artist: "Dark Synth",
+          duration: "5:03",
+          albumArt: "/dark-synthwave-album-cover.jpg",
+        },
+        {
+          id: 5,
+          title: "Neon Nights",
+          artist: "Retro Future",
+          duration: "3:56",
+          albumArt: "/neon-nights-retro-album-cover.jpg",
+        },
+      ]
+      setPlaylist(dummyPlaylist)
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const tracks = await getTopTracks()
+      if (tracks.length > 0) {
+        const convertedSongs = tracks.map((track, index) => convertSpotifyTrackToSong(track, index))
+        setPlaylist(convertedSongs)
+        setUseSpotifyData(true)
+        console.log(`Loaded ${tracks.length} Spotify tracks`)
+      }
+    } catch (error) {
+      console.error("Failed to load Spotify tracks:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Search Spotify tracks
+  const searchSpotifyTracks = async (query: string) => {
+    if (!spotifyToken || !query.trim()) return
+
+    setIsLoading(true)
+    try {
+      const tracks = await searchTracks(query)
+      if (tracks.length > 0) {
+        const convertedSongs = tracks.map((track, index) => convertSpotifyTrackToSong(track, index))
+        setPlaylist(convertedSongs)
+        setUseSpotifyData(true)
+      }
+    } catch (error) {
+      console.error("Failed to search Spotify tracks:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Handle search input
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const query = e.target.value
+    setSearchQuery(query)
+    
+    if (query.trim()) {
+      const timeoutId = setTimeout(() => {
+        searchSpotifyTracks(query)
+      }, 500)
+      return () => clearTimeout(timeoutId)
+    } else {
+      loadSpotifyTracks()
+    }
+  }
+
+  // Audio handling
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    const updateTime = () => setCurrentTime(audio.currentTime)
+    const handleEnded = () => {
+      setIsPlaying(false)
+      handleNext()
+    }
+    const handleError = () => {
+      setAudioError("Failed to play audio. This track may not have a preview available.")
+      setIsPlaying(false)
+    }
+
+    audio.addEventListener("timeupdate", updateTime)
+    audio.addEventListener("ended", handleEnded)
+    audio.addEventListener("error", handleError)
+
+    return () => {
+      audio.removeEventListener("timeupdate", updateTime)
+      audio.removeEventListener("ended", handleEnded)
+      audio.removeEventListener("error", handleError)
+    }
+  }, [])
+
+  // Simulate progress for tracks without audio
+  useEffect(() => {
+    let interval: NodeJS.Timeout
+    if (isPlaying && !track.audioUrl) {
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
       interval = setInterval(() => {
         setCurrentTime((prev) => {
           if (prev >= totalDuration) {
@@ -103,7 +278,11 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
       }, 1000)
     }
     return () => clearInterval(interval)
+<<<<<<< HEAD
   }, [isPlaying, totalDuration])
+=======
+  }, [isPlaying, totalDuration, track.audioUrl])
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 
   // Theme toggle
   useEffect(() => {
@@ -116,8 +295,67 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
     return `${mins}:${secs.toString().padStart(2, "0")}`
   }
 
+<<<<<<< HEAD
   const handlePlayPause = () => {
     setIsPlaying(!isPlaying)
+=======
+  // Spotify Web Playback SDK integration
+  const spotifyPlayback = SpotifyWebPlayback({
+    token: spotifyToken || '',
+    onPlayerReady: (player) => {
+      console.log('Spotify player ready')
+      setUseSpotifySDK(true)
+    },
+    onPlayerStateChanged: (state) => {
+      if (!state) return
+      
+      setCurrentTrackInfo(state.track_window.current_track)
+      setIsPlaying(!state.paused)
+      setCurrentTime(state.position / 1000) // Convert to seconds
+    },
+  })
+
+  const handlePlayPause = () => {
+    if (useSpotifySDK && spotifyPlayback.isReady && track.spotifyId) {
+      // Use Spotify Web Playback SDK
+      if (isPlaying) {
+        spotifyPlayback.pausePlayback()
+      } else {
+        spotifyPlayback.resumePlayback()
+      }
+    } else {
+      // Fallback to HTML5 audio
+      const audio = audioRef.current
+      if (!audio) return
+
+      if (track.audioUrl) {
+        // Play real audio
+        if (audio.src !== track.audioUrl) {
+          audio.src = track.audioUrl
+          audio.load()
+        }
+
+        if (isPlaying) {
+          audio.pause()
+          setIsPlaying(false)
+        } else {
+          audio.play()
+            .then(() => {
+              setIsPlaying(true)
+              setAudioError(null)
+            })
+            .catch((error) => {
+              console.error("Audio play failed:", error)
+              setAudioError("Failed to play audio. This track may not have a preview available.")
+              setIsPlaying(false)
+            })
+        }
+      } else {
+        // Simulate play/pause for tracks without audio
+        setIsPlaying(!isPlaying)
+      }
+    }
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
   }
 
   const handleNext = () => {
@@ -158,6 +396,24 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
   const handleTrackSelect = (index: number) => {
     setCurrentTrack(index)
     setCurrentTime(0)
+<<<<<<< HEAD
+=======
+    setAudioError(null)
+    
+    const selectedTrack = playlist[index]
+    
+    if (useSpotifySDK && spotifyPlayback.isReady && selectedTrack.spotifyId) {
+      // Use Spotify Web Playback SDK
+      const trackUri = `spotify:track:${selectedTrack.spotifyId}`
+      spotifyPlayback.playTrack(trackUri)
+    } else {
+      // Fallback to HTML5 audio
+      if (isPlaying && audioRef.current) {
+        audioRef.current.pause()
+        setIsPlaying(false)
+      }
+    }
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
   }
 
   if (isMiniMode) {
@@ -187,6 +443,10 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
   return (
     <div className="min-h-screen relative overflow-hidden">
       <WebGLShader />
+<<<<<<< HEAD
+=======
+      <audio ref={audioRef} preload="metadata" />
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
 
       <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]" />
 
@@ -215,15 +475,87 @@ export default function MusicPlayer({ onBackToHome }: MusicPlayerProps) {
               </Button>
             </div>
 
+<<<<<<< HEAD
             {/* Album Art */}
             <div className="mb-8">
               <AlbumArt src={track.albumArt} alt={track.title} isPlaying={isPlaying} size="lg" />
+=======
+            {/* Search Bar */}
+            {spotifyToken && (
+              <div className="mb-6">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search Spotify..."
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    className="w-full bg-secondary/50 border border-border rounded-full px-10 py-2 text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                  {isLoading && (
+                    <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Error Message */}
+            {audioError && (
+              <div className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm">
+                {audioError}
+              </div>
+            )}
+
+            {/* Spotify Status */}
+            {spotifyToken && (
+              <div className="mb-4 text-xs text-muted-foreground">
+                {useSpotifyData ? (
+                  <span className="text-green-400">🎵 Connected to Spotify ({playlist.length} tracks)</span>
+                ) : (
+                  <span className="text-yellow-400">🎵 Using Demo Songs</span>
+                )}
+                {useSpotifySDK && spotifyPlayback.isReady && (
+                  <div className="mt-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={spotifyPlayback.transferPlayback}
+                      className="text-xs h-6"
+                    >
+                      Transfer to This Device
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Album Art */}
+            <div className="mb-8">
+              <AlbumArt 
+                src={currentTrackInfo?.album?.images?.[0]?.url || track.albumArt} 
+                alt={currentTrackInfo?.name || track.title} 
+                isPlaying={isPlaying} 
+                size="lg" 
+              />
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
             </div>
 
             {/* Track Info */}
             <div className="mb-8">
+<<<<<<< HEAD
               <h2 className="text-2xl font-bold text-foreground mb-2 text-balance">{track.title}</h2>
               <p className="text-muted-foreground text-lg">{track.artist}</p>
+=======
+              <h2 className="text-2xl font-bold text-foreground mb-2 text-balance">
+                {currentTrackInfo?.name || track.title}
+              </h2>
+              <p className="text-muted-foreground text-lg">
+                {currentTrackInfo?.artists?.map((artist: any) => artist.name).join(', ') || track.artist}
+              </p>
+              {useSpotifySDK && spotifyPlayback.isReady && (
+                <p className="text-xs text-green-400 mt-1">🎵 Playing via Spotify</p>
+              )}
+>>>>>>> 25e018279cd1c0703f9a8154ad8b15bb8af2fa1e
             </div>
 
             {/* Progress Bar */}
